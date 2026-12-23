@@ -40,6 +40,25 @@ describe('sync server', () => {
     expect(a.text()).toBe(b.text());
   });
 
+  it('fan-out is batched: a burst arrives merged, and nobody gets their own edits back', async () => {
+    const s = await server();
+    const f = await fixture(s.url);
+    const a = await connect(s, await f.owner.syncTicket(f.pageId));
+    const b = await connect(s, await f.editor.syncTicket(f.pageId));
+    let echoesToA = 0;
+    let messagesToB = 0;
+    a.onRemoteUpdate = () => (echoesToA += 1);
+    b.onRemoteUpdate = () => (messagesToB += 1);
+    // 50 separate updates sent back to back (within the 60/s rate limit): the server reads them in
+    // a few event-loop turns and forwards them as a few merged messages.
+    for (let i = 0; i < 50; i++) typeParagraph(a.doc, `line ${i}`);
+    await b.waitFor(() => b.text().includes('line 49'), 5000, 'B to receive the burst');
+    await sleep(200);
+    expect(b.text()).toBe(a.text());
+    expect(messagesToB).toBeLessThan(50);
+    expect(echoesToA).toBe(0);
+  });
+
   it('2. viewer attack: a hand-crafted SYNC update from a viewer is dropped everywhere', async () => {
     const s = await server();
     const f = await fixture(s.url);

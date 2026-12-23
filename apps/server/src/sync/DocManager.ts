@@ -63,6 +63,9 @@ interface DocEntry {
   snapshotTimer: NodeJS.Timeout;
   /** Persists run one after another per doc. */
   persistChain: Promise<void>;
+  /** Updates waiting to be fanned out on the next flush (see onDocUpdate). */
+  outbox: { update: Uint8Array; origin: unknown }[];
+  flushScheduled: boolean;
 }
 
 export interface DocManagerOptions {
@@ -133,6 +136,8 @@ export class DocManager {
       unloadTimer: null,
       snapshotTimer: setInterval(() => void this.autoSnapshot(entry), this.autoSnapshotMs).unref(),
       persistChain: Promise.resolve(),
+      outbox: [],
+      flushScheduled: false,
     };
     doc.on('update', (update: Uint8Array, origin: unknown) => this.onDocUpdate(entry, update, origin));
     awareness.on('update', (changes: AwarenessChanges, origin: unknown) => this.onAwarenessUpdate(entry, changes, origin));
@@ -254,9 +259,15 @@ export class DocManager {
   }
 
   private onDocUpdate(entry: DocEntry, update: Uint8Array, origin: unknown): void {
-    const message = encodeUpdate(update);
-    for (const conn of entry.connections) if (conn !== origin) conn.send(message);
-    if (origin !== REDIS_ORIGIN) this.opts.bridge.publishUpdate(entry.pageId, update);
+    // Fan-out is batched: updates are queued and sent once per event-loop turn. Sending every update
+    // to every socket right away costs one write syscall per update per connection, which saturated
+    // a server at ~140 edits/s with 50 editors (see reports/). Under load the batches grow on their
+    // own; when idle a flush happens on the next tick, so latency is unchanged.
+    entry.outbox.push({ update, origin });
+    if (!entry.flushScheduled) {
+      entry.flushScheduled = true;
+      setImmediate(() => this.flush(entry));
+    }
     // Content merged from the database is already stored; everything else needs persisting.
     if (origin === DB_ORIGIN) return;
     entry.dirty = true;
@@ -266,6 +277,31 @@ export class DocManager {
       entry.editorsSinceSnapshot.add(origin.userId);
     }
     this.schedulePersist(entry);
+  }
+
+  /**
+   * Sends the queued updates. Most connections get one merged message with everything; a connection
+   * that produced some of the queued updates gets a merge of the others, so nobody receives its own
+   * edits back. Updates from Redis are not published again.
+   */
+  private flush(entry: DocEntry): void {
+    entry.flushScheduled = false;
+    const queued = entry.outbox;
+    entry.outbox = [];
+    if (!queued.length) return;
+    const merge = (items: typeof queued) => (items.length === 1 ? items[0]!.update : Y.mergeUpdates(items.map((i) => i.update)));
+    const everything = encodeUpdate(merge(queued));
+    const origins = new Set(queued.map((q) => q.origin));
+    for (const conn of entry.connections) {
+      if (!origins.has(conn)) {
+        conn.send(everything);
+        continue;
+      }
+      const others = queued.filter((q) => q.origin !== conn);
+      if (others.length) conn.send(encodeUpdate(merge(others)));
+    }
+    const local = queued.filter((q) => q.origin !== REDIS_ORIGIN);
+    if (local.length) this.opts.bridge.publishUpdate(entry.pageId, merge(local));
   }
 
   private onAwarenessUpdate(entry: DocEntry, changes: AwarenessChanges, origin: unknown): void {

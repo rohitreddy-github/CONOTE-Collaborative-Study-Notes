@@ -1,0 +1,40 @@
+# Render blueprint for the API + sync server (Docker, free plan).
+# Secrets are marked sync: false and are entered in the Render dashboard, never committed.
+services:
+  - type: web
+    name: conote-server
+    runtime: docker
+    plan: free
+    dockerfilePath: ./apps/server/Dockerfile
+    dockerContext: .
+    healthCheckPath: /api/health
+    autoDeploy: false # deploys come from .github/workflows/deploy.yml after migrations
+    envVars:
+      - key: NODE_ENV
+        value: production
+      - key: PORT
+        value: '4000'
+      - key: COOKIE_SAMESITE
+        value: lax # /api is proxied through the Vercel origin, so the cookie is first-party
+      - key: STORAGE_BUCKET
+        value: attachments
+      - key: DATABASE_URL
+        sync: false
+      - key: DIRECT_DATABASE_URL
+        sync: false
+      - key: REDIS_URL
+        sync: false
+      - key: JWT_SECRET
+        generateValue: true
+      - key: WEB_ORIGIN
+        sync: false
+      - key: SERVER_PUBLIC_URL
+        sync: false
+      - key: SUPABASE_URL
+        sync: false
+      - key: SUPABASE_SERVICE_KEY
+        sync: false
+      - key: RESEND_API_KEY
+        sync: false
+      - key: EMAIL_FROM
+        sync: false

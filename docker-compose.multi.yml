@@ -1,0 +1,91 @@
+# Two API/sync server instances behind Nginx, sharing Postgres and Redis.
+#   docker compose -f docker-compose.multi.yml up --build
+# Web app: http://localhost:8080 (round robin). :8081 → server1 only, :8082 → server2 only.
+# Uses its own project name and database (conote_multi) so it never touches your dev containers or data.
+name: conote-multi
+
+x-server: &server
+  build:
+    context: .
+    dockerfile: apps/server/Dockerfile
+  environment: &server-env
+    NODE_ENV: production
+    PORT: '4000'
+    DATABASE_URL: postgresql://conote:conote@postgres:5432/conote_multi
+    DIRECT_DATABASE_URL: postgresql://conote:conote@postgres:5432/conote_multi
+    REDIS_URL: redis://redis:6379/3
+    # Local-only value for this compose file; production secrets live in the host's dashboard.
+    JWT_SECRET: multi-instance-local-only-secret-0123456789abcdef
+    WEB_ORIGIN: http://localhost:8080
+    SERVER_PUBLIC_URL: http://localhost:8080
+    COOKIE_SAMESITE: lax
+    AUTH_RATE_LIMIT_MAX: '100000'
+    API_RATE_LIMIT_MAX: '100000'
+    ENABLE_DEBUG_METRICS: '1'
+    LOG_LEVEL: info
+  depends_on:
+    migrate:
+      condition: service_completed_successfully
+    redis:
+      condition: service_healthy
+  restart: unless-stopped
+
+services:
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: conote
+      POSTGRES_PASSWORD: conote
+      POSTGRES_DB: conote_multi
+    healthcheck:
+      test: ['CMD-SHELL', 'pg_isready -U conote -d conote_multi']
+      interval: 2s
+      retries: 30
+    volumes:
+      - multi_pg:/var/lib/postgresql/data
+
+  redis:
+    image: redis:7-alpine
+    healthcheck:
+      test: ['CMD', 'redis-cli', 'ping']
+      interval: 2s
+      retries: 30
+
+  migrate:
+    build:
+      context: .
+      dockerfile: apps/server/Dockerfile
+    command: ['npx', 'prisma', 'migrate', 'deploy']
+    environment:
+      DATABASE_URL: postgresql://conote:conote@postgres:5432/conote_multi
+      DIRECT_DATABASE_URL: postgresql://conote:conote@postgres:5432/conote_multi
+    depends_on:
+      postgres:
+        condition: service_healthy
+
+  server1:
+    <<: *server
+    environment:
+      <<: *server-env
+      INSTANCE_ID: server1
+
+  server2:
+    <<: *server
+    environment:
+      <<: *server-env
+      INSTANCE_ID: server2
+
+  web:
+    build:
+      context: .
+      dockerfile: infra/web.Dockerfile
+    ports:
+      - '8080:8080'
+      - '8081:8081'
+      - '8082:8082'
+    depends_on:
+      - server1
+      - server2
+
+volumes:
+  multi_pg:

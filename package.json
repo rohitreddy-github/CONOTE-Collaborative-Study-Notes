@@ -14,7 +14,7 @@
     "build": "pnpm -r build",
     "lint": "eslint . --max-warnings 0",
     "format": "prettier --write .",
-    "typecheck": "pnpm -r typecheck",
+    "typecheck": "pnpm -r typecheck && tsc -p tests/tsconfig.json",
     "test": "pnpm -r test",
     "test:int": "pnpm --filter @conote/server test:int",
     "test:e2e": "playwright test",
