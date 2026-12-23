@@ -1,0 +1,315 @@
+// CoNote data model. Table and column names are snake_case in PostgreSQL.
+generator client {
+  provider = "prisma-client-js"
+}
+
+datasource db {
+  provider  = "postgresql"
+  url       = env("DATABASE_URL")
+  directUrl = env("DIRECT_DATABASE_URL")
+}
+
+enum Role {
+  owner
+  editor
+  viewer
+}
+
+enum VersionKind {
+  auto
+  manual
+  restore
+}
+
+enum NotificationType {
+  mention
+  reply
+  added_to_group
+}
+
+model User {
+  id                 String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  email              String    @unique
+  name               String
+  passwordHash       String    @map("password_hash")
+  cursorColor        String    @map("cursor_color")
+  noteFont           String    @default("serif") @map("note_font")
+  defaultPaper       String    @default("grid") @map("default_paper")
+  emailNotifications Boolean   @default(true) @map("email_notifications")
+  createdAt          DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt          DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  refreshTokens  RefreshToken[]
+  passwordResets PasswordReset[]
+  ownedGroups    Group[]         @relation("GroupOwner")
+  memberships    GroupMember[]
+  invites        Invite[]
+  createdPages   Page[]          @relation("PageCreator")
+  editedPages    Page[]          @relation("PageLastEditor")
+  threads        CommentThread[] @relation("ThreadCreator")
+  resolved       CommentThread[] @relation("ThreadResolver")
+  comments       Comment[]
+  notifications  Notification[]
+  flashcards     Flashcard[]
+  attachments    Attachment[]
+  pageViews      PageView[]
+
+  @@map("users")
+}
+
+model RefreshToken {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  familyId  String    @map("family_id") @db.Uuid
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  userAgent String?   @map("user_agent")
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@index([familyId])
+  @@map("refresh_tokens")
+}
+
+model PasswordReset {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String    @map("user_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  expiresAt DateTime  @map("expires_at") @db.Timestamptz(6)
+  usedAt    DateTime? @map("used_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId])
+  @@map("password_resets")
+}
+
+model Group {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  name        String
+  description String?
+  ownerId     String    @map("owner_id") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt   DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  owner     User          @relation("GroupOwner", fields: [ownerId], references: [id])
+  members   GroupMember[]
+  invites   Invite[]
+  notebooks Notebook[]
+  pages     Page[]
+
+  @@index([ownerId])
+  @@map("groups")
+}
+
+model GroupMember {
+  groupId  String   @map("group_id") @db.Uuid
+  userId   String   @map("user_id") @db.Uuid
+  role     Role
+  joinedAt DateTime @default(now()) @map("joined_at") @db.Timestamptz(6)
+
+  group Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  user  User  @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@id([groupId, userId])
+  @@index([userId])
+  @@map("group_members")
+}
+
+model Invite {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String    @map("group_id") @db.Uuid
+  tokenHash String    @unique @map("token_hash")
+  role      Role
+  expiresAt DateTime? @map("expires_at") @db.Timestamptz(6)
+  maxUses   Int?      @map("max_uses")
+  uses      Int       @default(0)
+  createdBy String    @map("created_by") @db.Uuid
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  revokedAt DateTime? @map("revoked_at") @db.Timestamptz(6)
+
+  group   Group @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  creator User  @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([groupId])
+  @@index([createdBy])
+  @@map("invites")
+}
+
+model Notebook {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId   String    @map("group_id") @db.Uuid
+  name      String
+  position  Int       @default(0)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  group      Group       @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  pages      Page[]
+  flashcards Flashcard[]
+
+  @@index([groupId])
+  @@map("notebooks")
+}
+
+model Page {
+  id           String                   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  groupId      String                   @map("group_id") @db.Uuid
+  notebookId   String                   @map("notebook_id") @db.Uuid
+  title        String                   @default("")
+  subject      String                   @default("")
+  pageDate     DateTime?                @map("page_date") @db.Date
+  tags         String[]                 @default([])
+  paperStyle   String                   @default("grid") @map("paper_style")
+  font         String                   @default("serif")
+  pinned       Boolean                  @default(false)
+  yjsState     Bytes?                   @map("yjs_state")
+  pageText     String                   @default("") @map("page_text")
+  previewText  String                   @default("") @map("preview_text")
+  searchVector Unsupported("tsvector")? @map("search_vector")
+  publicToken  String?                  @unique @map("public_token")
+  createdBy    String                   @map("created_by") @db.Uuid
+  lastEditedBy String?                  @map("last_edited_by") @db.Uuid
+  createdAt    DateTime                 @default(now()) @map("created_at") @db.Timestamptz(6)
+  updatedAt    DateTime                 @default(now()) @map("updated_at") @db.Timestamptz(6)
+  deletedAt    DateTime?                @map("deleted_at") @db.Timestamptz(6)
+
+  group       Group           @relation(fields: [groupId], references: [id], onDelete: Cascade)
+  notebook    Notebook        @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  creator     User            @relation("PageCreator", fields: [createdBy], references: [id])
+  lastEditor  User?           @relation("PageLastEditor", fields: [lastEditedBy], references: [id], onDelete: SetNull)
+  versions    PageVersion[]
+  threads     CommentThread[]
+  flashcards  Flashcard[]
+  attachments Attachment[]
+  views       PageView[]
+
+  @@index([groupId])
+  @@index([notebookId])
+  @@index([createdBy])
+  @@index([lastEditedBy])
+  @@index([searchVector], type: Gin, map: "pages_search_vector_idx")
+  @@map("pages")
+}
+
+model PageVersion {
+  id        String      @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pageId    String      @map("page_id") @db.Uuid
+  yjsState  Bytes       @map("yjs_state")
+  name      String?
+  kind      VersionKind
+  authorIds String[]    @default([]) @map("author_ids") @db.Uuid
+  createdAt DateTime    @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@index([pageId, createdAt])
+  @@map("page_versions")
+}
+
+model CommentThread {
+  id          String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pageId      String    @map("page_id") @db.Uuid
+  anchorStart Bytes     @map("anchor_start")
+  anchorEnd   Bytes     @map("anchor_end")
+  quote       String
+  resolvedAt  DateTime? @map("resolved_at") @db.Timestamptz(6)
+  resolvedBy  String?   @map("resolved_by") @db.Uuid
+  createdBy   String    @map("created_by") @db.Uuid
+  createdAt   DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  page     Page      @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  resolver User?     @relation("ThreadResolver", fields: [resolvedBy], references: [id], onDelete: SetNull)
+  creator  User      @relation("ThreadCreator", fields: [createdBy], references: [id], onDelete: Cascade)
+  comments Comment[]
+
+  @@index([pageId])
+  @@index([resolvedBy])
+  @@index([createdBy])
+  @@map("comment_threads")
+}
+
+model Comment {
+  id        String    @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  threadId  String    @map("thread_id") @db.Uuid
+  authorId  String    @map("author_id") @db.Uuid
+  body      String    @db.VarChar(2000)
+  createdAt DateTime  @default(now()) @map("created_at") @db.Timestamptz(6)
+  editedAt  DateTime? @map("edited_at") @db.Timestamptz(6)
+  deletedAt DateTime? @map("deleted_at") @db.Timestamptz(6)
+
+  thread CommentThread @relation(fields: [threadId], references: [id], onDelete: Cascade)
+  author User          @relation(fields: [authorId], references: [id], onDelete: Cascade)
+
+  @@index([threadId])
+  @@index([authorId])
+  @@map("comments")
+}
+
+model Notification {
+  id        String           @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  userId    String           @map("user_id") @db.Uuid
+  type      NotificationType
+  payload   Json
+  readAt    DateTime?        @map("read_at") @db.Timestamptz(6)
+  createdAt DateTime         @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@index([userId, readAt])
+  @@map("notifications")
+}
+
+model Flashcard {
+  id         String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  notebookId String   @map("notebook_id") @db.Uuid
+  pageId     String?  @map("page_id") @db.Uuid
+  front      String
+  back       String   @default("")
+  box        Int      @default(1)
+  dueAt      DateTime @default(now()) @map("due_at") @db.Timestamptz(6)
+  createdBy  String   @map("created_by") @db.Uuid
+  createdAt  DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  notebook Notebook @relation(fields: [notebookId], references: [id], onDelete: Cascade)
+  page     Page?    @relation(fields: [pageId], references: [id], onDelete: SetNull)
+  creator  User     @relation(fields: [createdBy], references: [id], onDelete: Cascade)
+
+  @@index([notebookId, dueAt])
+  @@index([pageId])
+  @@index([createdBy])
+  @@map("flashcards")
+}
+
+model Attachment {
+  id          String   @id @default(dbgenerated("gen_random_uuid()")) @db.Uuid
+  pageId      String   @map("page_id") @db.Uuid
+  storagePath String   @map("storage_path")
+  mimeType    String   @map("mime_type")
+  sizeBytes   Int      @map("size_bytes")
+  uploadedBy  String   @map("uploaded_by") @db.Uuid
+  createdAt   DateTime @default(now()) @map("created_at") @db.Timestamptz(6)
+
+  page     Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+  uploader User @relation(fields: [uploadedBy], references: [id], onDelete: Cascade)
+
+  @@index([pageId])
+  @@index([uploadedBy])
+  @@map("attachments")
+}
+
+model PageView {
+  userId       String   @map("user_id") @db.Uuid
+  pageId       String   @map("page_id") @db.Uuid
+  lastOpenedAt DateTime @default(now()) @map("last_opened_at") @db.Timestamptz(6)
+
+  user User @relation(fields: [userId], references: [id], onDelete: Cascade)
+  page Page @relation(fields: [pageId], references: [id], onDelete: Cascade)
+
+  @@id([userId, pageId])
+  @@index([pageId])
+  @@map("page_views")
+}

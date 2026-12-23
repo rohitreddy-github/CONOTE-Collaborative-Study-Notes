@@ -1,0 +1,16 @@
+title = "CoNote gitleaks config"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Dummy values that are safe to commit"
+paths = [
+  '''\.env\.example$''',
+  '''pnpm-lock\.yaml$''',
+]
+regexes = [
+  '''change-me-to-a-long-random-string-at-least-32-chars''',
+  '''test-secret-[a-z0-9-]+''',
+  '''postgresql://conote:conote@''',
+]

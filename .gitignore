@@ -1,0 +1,17 @@
+node_modules/
+dist/
+build/
+coverage/
+.env
+.env.*
+!.env.example
+*.log
+.DS_Store
+apps/server/uploads/
+apps/server/src/generated/
+playwright-report/
+test-results/
+blob-report/
+.vite/
+dev-dist/
+*.tsbuildinfo
