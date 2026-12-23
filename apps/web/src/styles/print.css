@@ -1,0 +1,40 @@
+/* PDF export = the browser print dialog. Keep the frame, header boxes and grid; drop the app chrome. */
+@page {
+  size: A4;
+  margin: 10mm;
+}
+
+@media print {
+  html,
+  body {
+    background: #fff !important;
+  }
+  * {
+    -webkit-print-color-adjust: exact !important;
+    print-color-adjust: exact !important;
+  }
+  .no-print,
+  .collaboration-carets__caret,
+  .collaboration-carets__label {
+    display: none !important;
+  }
+  .print-area {
+    max-width: none !important;
+    margin: 0 !important;
+    padding: 0 !important;
+  }
+  .paper-frame {
+    break-inside: auto;
+  }
+  .paper-text {
+    min-height: 0 !important;
+  }
+  .paper-text .comment-anchor {
+    background: none !important;
+    border: 0 !important;
+  }
+  .app-main {
+    overflow: visible !important;
+    height: auto !important;
+  }
+}

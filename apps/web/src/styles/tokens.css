@@ -1,0 +1,39 @@
+/* CoNote design tokens (spec section 6). Components use these through Tailwind — no hex in components. */
+:root {
+  /* The paper page (approved look) */
+  --frame: #141414;
+  --paper: #f6eedd;
+  --grid: rgba(26, 26, 26, 0.18);
+  --grid-dot: rgba(26, 26, 26, 0.32);
+  --frame-text: #f3ead8;
+  --frame-line: #8a8170;
+  --ink: #1f1f1f;
+  --grid-size: 24px;
+
+  /* Highlight marker colours (translucent) */
+  --hl-yellow: #f7d46a80;
+  --hl-pink: #ed93b180;
+  --hl-green: #97c45980;
+  --hl-blue: #85b7eb80;
+
+  /* App chrome */
+  --bg: #1b1a18;
+  --sidebar: #141414;
+  --panel: #22201d;
+  --panel-2: #2a2824;
+  --hairline: #ffffff14;
+  --text: #f3ead8;
+  --text-2: #b8ae9c;
+  --muted: #8a8170;
+  --accent: #d4537e;
+  --accent-hover: #993556;
+  --success: #1d9e75;
+  --warning: #ef9f27;
+  --danger: #e24b4a;
+  --focus-ring: #d4537e;
+
+  /* Note fonts */
+  --font-serif: 'Lora', Georgia, serif;
+  --font-hand: 'Patrick Hand', 'Comic Sans MS', cursive;
+  --font-sans: 'Inter', system-ui, sans-serif;
+}

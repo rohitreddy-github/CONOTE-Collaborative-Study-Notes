@@ -1,0 +1,378 @@
+/* The paper page: black frame, beige paper, 24px grid. Text line-height equals the grid size. */
+
+.paper-frame {
+  background: var(--frame);
+  border-radius: 12px;
+  padding: 16px;
+  color: var(--frame-text);
+}
+@media (min-width: 640px) {
+  .paper-frame {
+    padding: 18px 20px 14px;
+  }
+}
+
+.paper-header {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  margin-bottom: 14px;
+}
+
+.paper-boxes {
+  border-collapse: collapse;
+  font-family: var(--font-sans);
+  font-size: 13px;
+  color: var(--frame-text);
+}
+.paper-boxes th,
+.paper-boxes td {
+  border: 1px solid var(--frame-line);
+  padding: 3px 10px;
+  height: 28px;
+  text-align: left;
+  font-weight: 500;
+}
+.paper-boxes th {
+  width: 70px;
+  color: var(--frame-text);
+}
+.paper-boxes td {
+  min-width: 140px;
+}
+.paper-boxes input {
+  background: transparent;
+  color: var(--frame-text);
+  font: inherit;
+  width: 100%;
+  border: 0;
+  outline: none;
+  padding: 0;
+}
+.paper-boxes input::placeholder {
+  color: var(--frame-line);
+}
+.paper-boxes input[type='date']::-webkit-calendar-picker-indicator {
+  filter: invert(0.9);
+}
+
+.paper {
+  position: relative;
+  background-color: var(--paper);
+  border-radius: 3px;
+  color: var(--ink);
+  /* Lines sit at the text baseline: offset the grid by 5px so writing lines up with it. */
+  background-position: 0 -5px;
+}
+.paper[data-paper='grid'] {
+  background-image:
+    linear-gradient(to right, var(--grid) 1px, transparent 1px),
+    linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+.paper[data-paper='dotted'] {
+  background-image: radial-gradient(circle at 0.5px 0.5px, var(--grid-dot) 1.3px, transparent 1.6px);
+  background-size: var(--grid-size) var(--grid-size);
+}
+.paper[data-paper='ruled'] {
+  background-image: linear-gradient(to bottom, var(--grid) 1px, transparent 1px);
+  background-size: 100% var(--grid-size);
+}
+.paper[data-paper='blank'] {
+  background-image: none;
+}
+
+.paper-footer {
+  position: relative;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  margin-top: 10px;
+  min-height: 18px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  color: var(--frame-line);
+  letter-spacing: 0.04em;
+}
+.paper-footer .word-count {
+  position: absolute;
+  right: 2px;
+}
+
+/* ---------- the editable text on the paper ---------- */
+
+.paper-text {
+  font-family: var(--font-serif);
+  font-size: 16px;
+  line-height: var(--grid-size);
+  padding: var(--grid-size) var(--grid-size) calc(var(--grid-size) * 2);
+  min-height: calc(var(--grid-size) * 28);
+}
+.paper[data-font='handwriting'] .paper-text {
+  font-family: var(--font-hand);
+  font-size: 19px;
+}
+.paper[data-font='sans'] .paper-text {
+  font-family: var(--font-sans);
+  font-size: 15px;
+}
+
+.paper-text .ProseMirror {
+  outline: none;
+  min-height: inherit;
+  word-wrap: break-word;
+  white-space: pre-wrap;
+}
+.paper-text .ProseMirror > * + * {
+  margin-top: 0;
+}
+.paper-text p {
+  margin: 0;
+  min-height: var(--grid-size);
+}
+.paper-text h1,
+.paper-text h2,
+.paper-text h3 {
+  font-family: var(--font-serif);
+  font-weight: 700;
+  margin: 0;
+}
+.paper[data-font='handwriting'] .paper-text :is(h1, h2, h3) {
+  font-family: var(--font-hand);
+}
+.paper-text h1 {
+  font-size: 30px;
+  line-height: calc(var(--grid-size) * 2);
+}
+.paper-text h2 {
+  font-size: 22px;
+  line-height: calc(var(--grid-size) * 2);
+}
+.paper-text h3 {
+  font-size: 18px;
+  line-height: var(--grid-size);
+}
+.paper-text ul,
+.paper-text ol {
+  margin: 0;
+  padding-left: calc(var(--grid-size) * 1.25);
+}
+.paper-text ul {
+  list-style: disc;
+}
+.paper-text ol {
+  list-style: decimal;
+}
+.paper-text li > p {
+  margin: 0;
+}
+.paper-text blockquote {
+  margin: 0;
+  padding-left: calc(var(--grid-size) - 3px);
+  border-left: 3px solid var(--accent);
+  font-style: italic;
+}
+.paper-text hr {
+  border: 0;
+  border-top: 2px solid var(--ink);
+  margin: calc(var(--grid-size) / 2 - 1px) 0;
+  height: 0;
+}
+.paper-text a {
+  color: var(--accent-hover);
+  text-decoration: underline;
+}
+.paper-text code {
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-size: 0.9em;
+  background: #1f1f1f14;
+  padding: 0 3px;
+  border-radius: 3px;
+}
+.paper-text pre {
+  margin: 0;
+  background: #1c1b19;
+  color: #f3ead8;
+  border-radius: 4px;
+  padding: calc(var(--grid-size) / 2) var(--grid-size);
+  font-family: ui-monospace, 'Cascadia Code', Menlo, monospace;
+  font-size: 13.5px;
+  line-height: var(--grid-size);
+  overflow-x: auto;
+}
+.paper-text pre code {
+  background: none;
+  padding: 0;
+  color: inherit;
+}
+.paper-text img {
+  max-width: 100%;
+  display: block;
+  margin: calc(var(--grid-size) / 2) 0;
+  border-radius: 3px;
+}
+.paper-text img.ProseMirror-selectednode {
+  outline: 2px solid var(--accent);
+}
+.paper-text mark {
+  color: inherit;
+  padding: 0 1px;
+  border-radius: 2px;
+}
+
+/* checklists */
+.paper-text ul[data-type='taskList'] {
+  list-style: none;
+  padding-left: 0;
+}
+.paper-text ul[data-type='taskList'] li {
+  display: flex;
+  gap: 8px;
+  align-items: flex-start;
+}
+.paper-text ul[data-type='taskList'] li > label {
+  flex: 0 0 auto;
+  height: var(--grid-size);
+  display: flex;
+  align-items: center;
+}
+.paper-text ul[data-type='taskList'] li > label input {
+  width: 15px;
+  height: 15px;
+  accent-color: var(--accent);
+}
+.paper-text ul[data-type='taskList'] li > div {
+  flex: 1;
+}
+.paper-text ul[data-type='taskList'] li[data-checked='true'] > div {
+  text-decoration: line-through;
+  opacity: 0.6;
+}
+
+/* tables (Cornell notes use one) */
+.paper-text table {
+  border-collapse: collapse;
+  width: 100%;
+  table-layout: fixed;
+  margin: 0;
+}
+.paper-text th,
+.paper-text td {
+  border: 1.5px solid var(--ink);
+  padding: 0 8px;
+  vertical-align: top;
+  position: relative;
+}
+.paper-text th {
+  font-weight: 700;
+  text-align: left;
+}
+.paper-text .selectedCell::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background: #d4537e22;
+  pointer-events: none;
+}
+.paper-text .column-resize-handle {
+  position: absolute;
+  right: -2px;
+  top: 0;
+  bottom: 0;
+  width: 4px;
+  background: var(--accent);
+}
+
+/* math (KaTeX) */
+.paper-text .tiptap-mathematics-render {
+  cursor: pointer;
+  padding: 0 2px;
+  border-radius: 3px;
+}
+.paper-text .tiptap-mathematics-render:hover {
+  background: #1f1f1f10;
+}
+.paper-text [data-type='block-math'] {
+  text-align: center;
+  margin: calc(var(--grid-size) / 2) 0;
+}
+
+/* placeholder */
+.paper-text .is-editor-empty:first-child::before,
+.paper-text p.is-empty::before {
+  content: attr(data-placeholder);
+  float: left;
+  color: #1f1f1f55;
+  pointer-events: none;
+  height: 0;
+}
+
+/* comment anchors */
+.paper-text .comment-anchor {
+  background: #ef9f2733;
+  border-bottom: 2px solid var(--warning);
+  cursor: pointer;
+}
+.paper-text .comment-anchor.is-active {
+  background: #ef9f2766;
+}
+
+/* live collaboration carets: 2px caret in the user's colour with a small name tag */
+.collaboration-carets__caret {
+  position: relative;
+  margin-left: -1px;
+  margin-right: -1px;
+  border-left: 2px solid;
+  word-break: normal;
+  pointer-events: none;
+}
+.collaboration-carets__label {
+  position: absolute;
+  top: -1.35em;
+  left: -2px;
+  font-family: var(--font-sans);
+  font-size: 11px;
+  font-style: normal;
+  font-weight: 600;
+  line-height: normal;
+  color: #fff;
+  padding: 1px 5px;
+  border-radius: 4px;
+  white-space: nowrap;
+  user-select: none;
+}
+
+/* ---------- small paper thumbnails (Home and Group screens) ---------- */
+
+.paper-thumb {
+  background: var(--frame);
+  border-radius: 9px;
+  padding: 8px 8px 6px;
+}
+.paper-thumb .paper {
+  --grid-size: 10px;
+  height: 120px;
+  overflow: hidden;
+  padding: 8px 10px;
+  font-family: var(--font-serif);
+  font-size: 9px;
+  line-height: 10px;
+  white-space: pre-line;
+  color: var(--ink);
+  background-position: 0 -2px;
+}
+.paper-thumb .paper .thumb-title {
+  font-weight: 700;
+  font-size: 11px;
+  line-height: 20px;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0ms !important;
+    animation-duration: 0ms !important;
+  }
+}

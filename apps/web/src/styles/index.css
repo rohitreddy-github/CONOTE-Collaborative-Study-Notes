@@ -1,0 +1,97 @@
+@import 'katex/dist/katex.min.css';
+@import './tokens.css';
+@import './paper.css';
+@import './print.css';
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  html,
+  body,
+  #root {
+    height: 100%;
+  }
+  body {
+    @apply bg-bg font-ui text-text antialiased;
+  }
+  h1,
+  h2,
+  h3 {
+    @apply font-serif;
+  }
+  :focus-visible {
+    outline: 2px solid var(--focus-ring);
+    outline-offset: 2px;
+  }
+  ::selection {
+    background: #d4537e55;
+  }
+}
+
+@layer components {
+  .btn {
+    @apply inline-flex items-center justify-center gap-2 rounded-lg px-3.5 py-2 text-sm font-medium transition-colors disabled:cursor-not-allowed disabled:opacity-50;
+  }
+  .btn-primary {
+    @apply btn bg-accent text-white hover:bg-accent-hover;
+  }
+  .btn-outline {
+    @apply btn border border-hairline text-text hover:bg-panel-2;
+  }
+  .btn-ghost {
+    @apply btn text-text-2 hover:bg-panel-2 hover:text-text;
+  }
+  .btn-danger {
+    @apply btn border border-danger text-danger hover:bg-danger hover:text-white;
+  }
+  .icon-btn {
+    @apply inline-flex h-9 w-9 items-center justify-center rounded-lg text-text-2 transition-colors hover:bg-panel-2 hover:text-text;
+  }
+  .input {
+    @apply w-full rounded-lg border border-hairline bg-bg px-3 py-2 text-sm text-text placeholder:text-muted focus:border-accent focus:outline-none;
+  }
+  .label {
+    @apply mb-1.5 block text-sm font-medium text-text-2;
+  }
+  .card {
+    @apply rounded-xl border border-hairline bg-panel;
+  }
+  .chip {
+    @apply inline-flex items-center rounded-full border border-hairline px-2 py-0.5 text-xs text-text-2;
+  }
+  .menu {
+    @apply min-w-[180px] rounded-lg border border-hairline bg-panel p-1 shadow-xl shadow-black/40;
+  }
+  .menu-item {
+    @apply flex w-full items-center gap-2 rounded-md px-2.5 py-1.5 text-left text-sm text-text hover:bg-panel-2 focus:bg-panel-2 focus:outline-none;
+  }
+}
+
+.fade-in {
+  animation: fade-in 180ms ease-out;
+}
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: none;
+  }
+}
+.slide-in {
+  animation: slide-in 180ms ease-out;
+}
+@keyframes slide-in {
+  from {
+    transform: translateX(16px);
+    opacity: 0;
+  }
+  to {
+    transform: none;
+    opacity: 1;
+  }
+}
