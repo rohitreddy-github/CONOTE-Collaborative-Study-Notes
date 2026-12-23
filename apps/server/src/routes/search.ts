@@ -52,7 +52,7 @@ export function searchRoutes(api: FastifyInstance, ctx: AppContext): void {
       JOIN group_members m ON m.group_id = p.group_id AND m.user_id = ${userId}::uuid,
       to_tsquery('simple', ${tsquery}) AS query
       WHERE p.deleted_at IS NULL AND p.search_vector @@ query
-      ${Prisma.join(filters, ' ')}
+      ${filters.length ? Prisma.join(filters, ' ') : Prisma.empty}
       ORDER BY ts_rank(p.search_vector, query) DESC, p.updated_at DESC
       LIMIT ${size + 1} OFFSET ${(input.page - 1) * size}`;
     return out(searchResponseSchema, {
