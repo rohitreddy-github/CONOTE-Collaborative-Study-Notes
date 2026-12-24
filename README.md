@@ -190,12 +190,4 @@ Vercel deploys from its GitHub integration. Production runs in Europe: Supabase 
 - **One page lives on one CPU core per instance:** at 50 active editors each instance used about 93% of a core in
   the Docker run. More instances spread connections, not the work of one very busy page.
 - **Browser coverage:** end-to-end tests run on Chromium only.
-- **Load numbers come from one laptop**, not a production network.
-
-## Resume bullet
-
-> Built CoNote, a real-time collaborative notes app (React, TypeScript, Tiptap, Yjs CRDTs, Node.js, WebSockets,
-> PostgreSQL, Redis). It has offline editing, version history, comments with mentions and server-enforced
-> permissions, and syncs **50** concurrent editors with p95 latency of **812 ms** across 2 server instances (load test,
-> consistency check PASS), after profiling and batching the WebSocket fan-out cut p95 from 7.7 s to 78 ms on one
-> instance.
+- **Load tests are driven from one laptop.** The deployed run used 20 editors to stay within the free tiers.
