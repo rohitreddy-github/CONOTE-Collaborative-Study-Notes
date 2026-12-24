@@ -17,7 +17,7 @@ interface PaperFrameProps {
 }
 
 /**
- * The paper page (spec 6.1, approved): black frame, crescent moon and Subject/Date boxes in the
+ * The paper page: black frame, crescent moon and Subject/Date boxes in the
  * header, beige grid paper, small "CoNote" footer with the word count on the right.
  */
 export function PaperFrame(props: PaperFrameProps) {

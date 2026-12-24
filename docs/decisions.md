@@ -54,10 +54,10 @@ Short records of the main choices: what was chosen, why, and what it costs.
 
 ## Other decisions made while building
 
-### Library versions newer than the spec assumed
-The spec was written against older APIs. Current versions were used and the code follows their APIs:
+### Library versions newer than first planned
+The design was first sketched against older library APIs. Current versions were used and the code follows their APIs:
 
-| Area | Spec assumed | Used | What changed |
+| Area | Planned | Used | What changed |
 |---|---|---|---|
 | Tiptap | v2 with `y-prosemirror`, `collaboration-cursor` | Tiptap 3 | Uses `@tiptap/y-tiptap`; cursors via `@tiptap/extension-collaboration-caret`; `BubbleMenu` from `@tiptap/react/menus`; StarterKit option `undoRedo: false`; task lists from `@tiptap/extension-list`; tables via `TableKit`; math via `@tiptap/extension-mathematics` (`inlineMath`/`blockMath` nodes). |
 | ESLint | `.eslintrc.cjs` | ESLint 9 | Flat config in `eslint.config.js`. |
@@ -74,7 +74,7 @@ a millisecond when the server is idle) in return for far fewer writes under load
 with 50 editors on one server (`reports/investigation/`).
 
 ### Render Key Value instead of Upstash for production Redis
-The plan named Upstash. Its free tier now counts 500K commands per month, and CoNote publishes to Redis on every
+Upstash was the first choice. Its free tier now counts 500K commands per month, and CoNote publishes to Redis on every
 synced edit and cursor move, so a busy study group could use that up. Render's free Key Value has no command quota,
 runs in the same region and private network as the server, and its limits (25 MB, no persistence, may restart) do not
 matter here: everything CoNote stores in Redis is short-lived, and documents live in PostgreSQL. Chosen with the
@@ -84,4 +84,4 @@ project owner before deploying.
 - **Inline math typing:** `$x$` becomes inline math (a small custom input rule); the Mathematics extension's own rule uses `$$…$$`.
 - **Code highlighting** ships a short list of languages (bash, C, C++, CSS, Java, JavaScript, JSON, Python, SQL, TypeScript, HTML/XML) instead of lowlight's full common set, to keep the editor bundle smaller.
 - **The editor is lazy-loaded:** the initial download is about 122 KB gzipped; Tiptap, KaTeX and highlighting (about 324 KB gzipped) load when a page opens. The service worker precaches both for offline use.
-- **Role policies the spec left open:** editors can create and list invites; only the owner or the invite's creator can revoke it; viewers can comment, resolve threads and review flashcards; creating/editing flashcards needs editor; deleting a page forever is owner-only.
+- **Smaller role policies:** editors can create and list invites; only the owner or the invite's creator can revoke it; viewers can comment, resolve threads and review flashcards; creating/editing flashcards needs editor; deleting a page forever is owner-only.

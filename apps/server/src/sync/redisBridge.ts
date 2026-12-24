@@ -2,7 +2,7 @@ import type { Redis } from 'ioredis';
 import { fromBase64, toBase64, type UserEvent } from '@conote/shared';
 
 /**
- * Connects server instances through Redis pub/sub (spec 7.5).
+ * Connects server instances through Redis pub/sub.
  *   doc:<pageId>          Yjs updates        { instanceId, update(base64) }
  *   aw:<pageId>           awareness updates  { instanceId, update(base64) }
  *   sync-request:<pageId> "send me your state" { instanceId }

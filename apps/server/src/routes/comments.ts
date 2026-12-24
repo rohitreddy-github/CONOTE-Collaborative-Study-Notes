@@ -123,7 +123,7 @@ export function commentRoutes(api: FastifyInstance, ctx: AppContext): void {
     return out(z.array(threadSchema), threads.map(threadDto));
   });
 
-  // Viewers may comment (spec 4.2), so creating threads and replies needs only 'viewer'.
+  // Viewers may comment, so creating threads and replies needs only 'viewer'.
   api.post<{ Params: IdParams }>('/pages/:id/threads', opts, async (req, reply) => {
     const userId = userIdOf(req);
     const { page } = await access.page(userId, req.params.id, 'viewer');

@@ -1,4 +1,4 @@
-// ESLint 9 flat config (replaces the .eslintrc.cjs named in the spec; ESLint 9 dropped eslintrc by default).
+// ESLint 9 flat config (ESLint 9 dropped .eslintrc by default).
 import js from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import reactHooks from 'eslint-plugin-react-hooks';

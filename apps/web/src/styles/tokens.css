@@ -1,4 +1,4 @@
-/* CoNote design tokens (spec section 6). Components use these through Tailwind — no hex in components. */
+/* CoNote design tokens. Components use these through Tailwind — no hex in components. */
 :root {
   /* The paper page (approved look) */
   --frame: #141414;

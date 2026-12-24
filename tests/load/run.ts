@@ -1,5 +1,5 @@
 /**
- * Load test (spec 11.4): N headless Yjs editors on one page, each typing a random character every
+ * Load test: N headless Yjs editors on one page, each typing a random character every
  * 200–500 ms. Measures end-to-end sync latency, message rate, server CPU/memory, and checks that every
  * client ends with identical content.
  *

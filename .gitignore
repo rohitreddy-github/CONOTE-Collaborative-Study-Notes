@@ -15,3 +15,6 @@ blob-report/
 .vite/
 dev-dist/
 *.tsbuildinfo
+
+# Private working notes (kept locally, not published)
+CONOTE_SPEC.md

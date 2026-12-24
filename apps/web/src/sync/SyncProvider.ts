@@ -19,7 +19,7 @@ import {
 import { backoffDelay } from './backoff';
 
 /**
- * Our WebSocket provider for one page's Y.Doc (spec 7.7). It
+ * Our WebSocket provider for one page's Y.Doc. It
  *  - fetches a fresh single-use ticket before every connection attempt,
  *  - runs the y-protocols handshake (send step 1, answer the server's step 1 with step 2),
  *  - streams local updates and awareness (cursors) to the server,
