@@ -1,11 +1,11 @@
 # Render blueprint: the API + sync server (Docker) and its Redis-compatible Key Value store, both on
-# the free plan in Singapore (next to the Supabase project).
+# the free plan in Frankfurt, the closest Render region to the Supabase project (eu-west-1, Ireland).
 # Secrets are marked sync: false and are entered in the Render dashboard, never committed.
 services:
   - type: keyvalue
     name: conote-redis
     plan: free
-    region: singapore
+    region: frankfurt
     ipAllowList: [] # no access from outside Render; the server connects over the private network
     # Everything CoNote keeps in Redis is short-lived (tickets, rate limits, presence, locks, pub/sub),
     # so evicting the oldest keys is safe if the 25 MB free instance ever fills up.
@@ -15,11 +15,11 @@ services:
     name: conote-server
     runtime: docker
     plan: free
-    region: singapore
+    region: frankfurt
     dockerfilePath: ./apps/server/Dockerfile
     dockerContext: .
     healthCheckPath: /api/health
-    autoDeploy: false # deploys come from .github/workflows/deploy.yml after migrations
+    autoDeploy: false # deploys come from .github/workflows/deploy.yml (Render API) after migrations
     envVars:
       - key: NODE_ENV
         value: production

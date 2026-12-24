@@ -168,9 +168,9 @@ A gitleaks pre-commit hook (installed by `pnpm install`) blocks commits that con
 
 Secrets live only in the hosting dashboards and GitHub Actions secrets: never in the repo. `ci.yml` runs on every push
 and pull request (gitleaks, lint, typecheck, unit, integration with Postgres + Redis service containers, build,
-Playwright). After CI passes on `main`, `deploy.yml` runs `prisma migrate deploy` against production and triggers the
-Render deploy hook (it runs only once the repository variable `DEPLOY_ENABLED` is `true`); Vercel deploys from its GitHub
-integration.
+Playwright). After CI passes on `main`, `deploy.yml` runs `prisma migrate deploy` against production and starts a
+Render deploy of that exact commit through Render's API (only when the repository variable `DEPLOY_ENABLED` is `true`);
+Vercel deploys from its GitHub integration. Production runs in Europe: Supabase in eu-west-1 and Render in Frankfurt.
 
 ## Known limitations
 

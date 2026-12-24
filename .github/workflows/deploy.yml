@@ -6,8 +6,10 @@ name: Deploy
 # Repository secrets needed:
 #   PROD_DIRECT_DATABASE_URL  Supabase *session pooler* connection string (port 5432), for migrations.
 #                             (Supabase's direct connection is IPv6-only on the free plan; runners use IPv4.)
-#   RENDER_DEPLOY_HOOK_URL    the Render service's deploy hook
-# Repository variable DEPLOY_ENABLED=true switches it on (so it stays idle until production exists).
+#   RENDER_API_KEY            Render API key, used to start a deploy of the tested commit
+# Repository variables:
+#   RENDER_SERVICE_ID         the Render web service (srv-...)
+#   DEPLOY_ENABLED=true       switches the workflow on (so it stays idle until production exists)
 
 on:
   workflow_run:
@@ -45,7 +47,13 @@ jobs:
           DIRECT_DATABASE_URL: ${{ secrets.PROD_DIRECT_DATABASE_URL }}
         run: pnpm exec prisma migrate deploy
 
-      - name: Trigger Render deploy
+      - name: Deploy the tested commit on Render
         env:
-          HOOK: ${{ secrets.RENDER_DEPLOY_HOOK_URL }}
-        run: curl -fsS -X POST "$HOOK" > /dev/null && echo "Render deploy triggered"
+          RENDER_API_KEY: ${{ secrets.RENDER_API_KEY }}
+          SERVICE_ID: ${{ vars.RENDER_SERVICE_ID }}
+          COMMIT: ${{ github.event.workflow_run.head_sha || github.sha }}
+        run: |
+          curl -fsS -X POST "https://api.render.com/v1/services/$SERVICE_ID/deploys" \
+            -H "Authorization: Bearer $RENDER_API_KEY" -H 'content-type: application/json' \
+            -d "{\"commitId\":\"$COMMIT\"}" > /dev/null
+          echo "Render deploy of $COMMIT started"
