@@ -28,10 +28,12 @@ export function SearchRoute() {
   const search = useSearch(params);
   useEffect(() => setQ(params.get('q') ?? ''), [params]);
 
-  const update = (key: string, value: string) => {
+  const update = (changes: Record<string, string>) => {
     const next = new URLSearchParams(params);
-    if (value) next.set(key, value);
-    else next.delete(key);
+    for (const [key, value] of Object.entries(changes)) {
+      if (value) next.set(key, value);
+      else next.delete(key);
+    }
     next.delete('page');
     setParams(next);
   };
@@ -47,18 +49,21 @@ export function SearchRoute() {
           className="flex flex-wrap gap-2"
           onSubmit={(e) => {
             e.preventDefault();
-            update('q', q.trim());
+            const form = new FormData(e.currentTarget);
+            const field = (name: string) => String(form.get(name) ?? '').trim();
+            update({ q: q.trim(), tag: field('tag').toLowerCase(), subject: field('subject') });
           }}
         >
           <div className="relative min-w-[220px] flex-1">
             <IconSearch size={17} className="absolute left-3 top-1/2 -translate-y-1/2 text-text-2" aria-hidden="true" />
             <input className="input pl-9" value={q} onChange={(e) => setQ(e.target.value)} placeholder="Search your notes" aria-label="Search your notes" autoFocus data-testid="search-input" />
           </div>
-          <select className="input w-auto" value={params.get('groupId') ?? ''} onChange={(e) => update('groupId', e.target.value)} aria-label="Group">
+          <select className="input w-auto" value={params.get('groupId') ?? ''} onChange={(e) => update({ groupId: e.target.value })} aria-label="Group">
             <option value="">All groups</option>
             {(groups.data ?? []).map((g) => <option key={g.id} value={g.id}>{g.name}</option>)}
           </select>
-          <input className="input w-36" placeholder="Tag" defaultValue={params.get('tag') ?? ''} onBlur={(e) => update('tag', e.target.value.trim().toLowerCase())} aria-label="Tag" />
+          <input className="input w-36" name="tag" placeholder="Tag" defaultValue={params.get('tag') ?? ''} aria-label="Tag" />
+          <input className="input w-36" name="subject" placeholder="Subject" defaultValue={params.get('subject') ?? ''} aria-label="Subject" />
           <button type="submit" className="btn-primary">Search</button>
         </form>
 
@@ -84,7 +89,7 @@ export function SearchRoute() {
             ))}
           </ul>
           {search.data?.hasMore && (
-            <button type="button" className="btn-outline mt-4" onClick={() => update('page', String((search.data?.page ?? 1) + 1))}>
+            <button type="button" className="btn-outline mt-4" onClick={() => setParams((p) => { const next = new URLSearchParams(p); next.set('page', String((search.data?.page ?? 1) + 1)); return next; })}>
               Next page
             </button>
           )}

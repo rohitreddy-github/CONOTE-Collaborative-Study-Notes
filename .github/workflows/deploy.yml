@@ -6,6 +6,7 @@ name: Deploy
 # Repository secrets needed:
 #   PROD_DIRECT_DATABASE_URL  direct (non-pooled) Supabase connection string, for migrations
 #   RENDER_DEPLOY_HOOK_URL    the Render service's deploy hook
+# Repository variable DEPLOY_ENABLED=true switches it on (so it stays idle until production exists).
 
 on:
   workflow_run:
@@ -19,7 +20,7 @@ concurrency:
 
 jobs:
   deploy:
-    if: github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: vars.DEPLOY_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
     runs-on: ubuntu-latest
     environment: production
     steps:

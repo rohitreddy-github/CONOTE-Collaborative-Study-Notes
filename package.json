@@ -22,7 +22,9 @@
     "test:load": "tsx tests/load/run.ts",
     "db:migrate": "pnpm --filter @conote/server db:migrate",
     "db:seed": "pnpm --filter @conote/server db:seed",
-    "db:reset": "pnpm --filter @conote/server db:reset"
+    "db:reset": "pnpm --filter @conote/server db:reset",
+    "prepare": "git config core.hooksPath .githooks || true",
+    "bootstrap": "node -e \"const fs=require('fs');fs.existsSync('.env')||fs.copyFileSync('.env.example','.env')\" && docker compose up -d --wait postgres redis && pnpm --filter @conote/server exec dotenv -e ../../.env -- prisma migrate deploy && pnpm db:seed"
   },
   "devDependencies": {
     "@eslint/js": "^9.39.0",

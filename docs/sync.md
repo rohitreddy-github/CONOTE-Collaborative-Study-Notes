@@ -24,6 +24,20 @@ Every WebSocket frame starts with a varint message type (`packages/shared/src/pr
 3. Both sides send **step 1** (their state vector). Each answers the other's step 1 with **step 2** (exactly the updates the other lacks). After this, both have everything.
 4. From then on, every local change is sent as an **update**; the server applies it to its copy and forwards it to the other sockets on that page and to the other instances through Redis.
 
+### Batched fan-out
+
+The server does not forward each update the moment it arrives. Updates that arrive during one turn of the
+Node event loop are collected and sent at the end of that turn (`setImmediate` in `DocManager.flush`):
+
+- Sockets that sent none of the queued updates get one message: all of them merged with `Y.mergeUpdates`.
+- A socket that sent some of them gets the merge of the *others* only, so nobody receives their own edits back.
+- One Redis publish carries all updates that came from local sockets.
+
+Why: with 50 editors, forwarding one by one meant about 7,000 socket writes per second for about 140 edits per
+second, and the CPU profile showed most busy time inside `writev`. With batching, p95 latency at 50 editors on one
+server went from 7,659 ms to 78 ms (runs 4 and 5 in `reports/investigation/`). Yjs updates are commutative and a
+merged update is equivalent to its parts, so batching never changes the final document, only how many frames carry it.
+
 ## Permissions per message
 
 The server never trusts the client's idea of its role:

@@ -1,0 +1,8 @@
+#!/bin/sh
+# Scans the staged changes for secrets before every commit (installed by `pnpm install` via core.hooksPath).
+if ! command -v gitleaks >/dev/null 2>&1; then
+  echo "pre-commit: gitleaks is not installed, so the secret scan was skipped." >&2
+  echo "Install it from https://github.com/gitleaks/gitleaks (CI runs the same scan)." >&2
+  exit 0
+fi
+exec gitleaks git --pre-commit --staged --redact --no-banner --config .gitleaks.toml

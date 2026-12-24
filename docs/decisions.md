@@ -66,6 +66,13 @@ The spec was written against older APIs. Current versions were used and the code
 | Prisma | | 6.19 | `package.json#prisma` seed config prints a deprecation warning (moves to `prisma.config.ts` in Prisma 7). |
 | Tailwind | | 3.4 | Kept on v3 with a JS config, so colours can map to the CSS variables in `tokens.css`. |
 
+### Batching the server's fan-out
+The first load test showed the server spending most of its time on socket writes: one write per update per
+connection. Updates are now collected for one event-loop turn and sent as one merged Yjs update per socket
+(details in [sync.md](sync.md#batched-fan-out)). Trade-off: up to one event-loop turn of extra delay (well under
+a millisecond when the server is idle) in return for far fewer writes under load. Measured: p95 7,659 ms → 78 ms
+with 50 editors on one server (`reports/investigation/`).
+
 ### Smaller choices
 - **Inline math typing:** `$x$` becomes inline math (a small custom input rule); the Mathematics extension's own rule uses `$$…$$`.
 - **Code highlighting** ships a short list of languages (bash, C, C++, CSS, Java, JavaScript, JSON, Python, SQL, TypeScript, HTML/XML) instead of lowlight's full common set, to keep the editor bundle smaller.
