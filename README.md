@@ -100,7 +100,7 @@ Real runs on one laptop (Windows 11, Intel Core Ultra 7 155H; Node 24 for local 
 | Suite | Tests | Result |
 |---|---|---|
 | Unit (Vitest): schemas, `requireRole`, refresh-token rotation and reuse detection, Leitner, text extraction, rate limiter, backoff, Markdown export | 35 | all pass |
-| Integration (Vitest, real Postgres + Redis): auth flows, permissions matrix, sync server tests 1–8 from the spec, batching, rate limit, role changes | 42 | all pass |
+| Integration (Vitest, real Postgres + Redis): auth flows, permissions matrix, sync server tests 1–8 from the spec, batching, rate limit, role changes, a database outage during save | 43 | all pass |
 | End-to-end (Playwright, Chromium): signup → template → type, **two browsers** with named cursors, **offline merge**, viewer read-only, @mention notification, version restore, search, flashcards, paper visual baseline | 9 scenarios | all pass |
 | End-to-end, two-browser test against `docker-compose.multi.yml` (the two users connected to **different** server instances) | 1 | pass |
 

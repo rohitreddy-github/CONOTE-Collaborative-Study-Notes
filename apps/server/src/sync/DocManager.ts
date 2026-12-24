@@ -160,12 +160,26 @@ export class DocManager {
   }
 
   private async unload(entry: DocEntry): Promise<void> {
-    if (entry.connections.size > 0 || this.docs.get(entry.pageId) !== entry) return;
+    const idle = () => entry.connections.size === 0 && this.docs.get(entry.pageId) === entry;
+    if (!idle()) return;
+    // Save while the doc is still in memory. If the save fails (database unreachable), keep the doc
+    // and try again later: dropping it now would lose every edit that is not in PostgreSQL yet.
+    try {
+      await this.persist(entry, true);
+    } catch (err) {
+      this.opts.log.error({ err, pageId: entry.pageId }, 'Save before unload failed; keeping the doc in memory');
+      if (idle() && !this.closing) this.scheduleUnload(entry);
+      return;
+    }
+    if (!idle()) return; // someone opened the page while we were saving
     this.docs.delete(entry.pageId);
     const done = (async () => {
       clearInterval(entry.snapshotTimer);
       if (entry.persistTimer) clearTimeout(entry.persistTimer);
-      await this.persist(entry, true);
+      // Usually a no-op; catches an update relayed from another instance during the save above.
+      await this.persist(entry, true).catch((err) =>
+        this.opts.log.error({ err, pageId: entry.pageId }, 'Final save on unload failed'),
+      );
       await this.opts.bridge.unsubscribeDoc(entry.pageId).catch(() => undefined);
       entry.awareness.destroy();
       entry.doc.destroy();

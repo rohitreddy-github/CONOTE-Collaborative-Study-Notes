@@ -1,4 +1,4 @@
-import { afterAll, afterEach, beforeEach, describe, expect, it } from 'vitest';
+import { afterAll, afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import * as Y from 'yjs';
 import { WS_CLOSE, encodeSyncStep2, encodeUpdate, fromBase64, toBase64 } from '@conote/shared';
 import { HeadlessClient, typeParagraph } from './headlessClient';
@@ -140,6 +140,30 @@ describe('sync server', () => {
     f.owner.base = s2.url; // the same access token works on the restarted server
     const b = await connect(s2, await f.owner.syncTicket(f.pageId));
     expect(b.text()).toContain('survives restarts');
+  });
+
+  it('a failed save keeps the doc in memory and retries, so the edit reaches the database later', async () => {
+    const s = await server();
+    const f = await fixture(s.url);
+    const a = await HeadlessClient.connect(s.wsUrl, await f.owner.syncTicket(f.pageId));
+    // Simulate the database being unreachable: every save fails while `down` is true.
+    const db = s.server.ctx.db;
+    const realTransaction = db.$transaction.bind(db) as (...args: unknown[]) => Promise<unknown>;
+    let down = true;
+    const outage = vi
+      .spyOn(db, '$transaction')
+      .mockImplementation(((...args: unknown[]) =>
+        down ? Promise.reject(new Error('database unreachable')) : realTransaction(...args)) as typeof db.$transaction);
+    typeParagraph(a.doc, 'written during an outage');
+    await a.close(); // last user leaves: the save fails, and so does the save before unloading
+    await sleep(1500); // several unload attempts (unload delay is 500 ms in tests)
+    expect(await pageText(f.pageId)).not.toContain('written during an outage');
+
+    down = false; // the database is back
+    const deadline = Date.now() + 5000;
+    while (!(await pageText(f.pageId)).includes('written during an outage') && Date.now() < deadline) await sleep(100);
+    expect(await pageText(f.pageId)).toContain('written during an outage');
+    outage.mockRestore();
   });
 
   it('5. graceful shutdown persists dirty docs and closes sockets with 1012', async () => {

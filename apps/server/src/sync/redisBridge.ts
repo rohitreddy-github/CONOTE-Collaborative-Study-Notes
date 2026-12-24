@@ -78,15 +78,25 @@ export class RedisBridge {
   }
 
   publishUpdate(pageId: string, update: Uint8Array): void {
-    void this.pub.publish(`doc:${pageId}`, JSON.stringify({ instanceId: this.instanceId, update: toBase64(update) }));
+    this.publishBestEffort(`doc:${pageId}`, { instanceId: this.instanceId, update: toBase64(update) });
   }
 
   publishAwareness(pageId: string, update: Uint8Array): void {
-    void this.pub.publish(`aw:${pageId}`, JSON.stringify({ instanceId: this.instanceId, update: toBase64(update) }));
+    this.publishBestEffort(`aw:${pageId}`, { instanceId: this.instanceId, update: toBase64(update) });
   }
 
   requestSync(pageId: string): void {
-    void this.pub.publish(`sync-request:${pageId}`, JSON.stringify({ instanceId: this.instanceId }));
+    this.publishBestEffort(`sync-request:${pageId}`, { instanceId: this.instanceId });
+  }
+
+  /**
+   * Fan-out publishes are fire-and-forget: a failure (Redis briefly down, or already closed during
+   * shutdown) must not crash the process. The edit itself is not lost: it is in the sender's doc and
+   * is saved to PostgreSQL; another instance picks it up the next time it saves that page (saves merge
+   * the stored state in) or loads it again.
+   */
+  private publishBestEffort(channel: string, envelope: Envelope): void {
+    this.pub.publish(channel, JSON.stringify(envelope)).catch(() => undefined);
   }
 
   async publishControl(message: ClusterControl): Promise<void> {

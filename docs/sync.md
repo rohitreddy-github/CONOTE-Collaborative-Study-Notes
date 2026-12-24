@@ -51,6 +51,7 @@ The server never trusts the client's idea of its role:
 - Changes mark the document dirty; it is saved 2 s after the last change, when the last user leaves, and on shutdown.
 - A save runs in one transaction: lock the page row (`SELECT … FOR UPDATE`), **merge the stored state into the live document**, then write the full state plus extracted plain text, preview text, title/subject/date from the document's `meta` map, and the full-text search vector.
 - Because of that merge, two instances saving the same page can never drop each other's edits: whichever saves second already contains the first one's state. The Redis lock `persist:<pageId>` (SET NX, 3 s) only stops instances from doing the same work twice.
+- A page leaves server memory only after a successful save. If the database is unreachable, the document stays in memory and the save is retried, so no edit is dropped (integration test "a failed save keeps the doc in memory").
 - An automatic version (snapshot) is taken every 10 minutes while a page is being edited and when the last user leaves (lock `snapshot:<pageId>`). Named versions are saved with Ctrl/Cmd+S.
 
 ## Several server instances
