@@ -3,7 +3,7 @@
 **Real-time collaborative study notes on grid paper.** Friends in a study group write on the same page at the same
 time, see each other's named cursors, keep writing offline, and never lose a line.
 
-**Live demo:** not deployed yet. The link goes here after deployment.
+**Live demo: https://conote-six.vercel.app** (free hosting: the first request after 15 idle minutes takes about a minute while the server wakes up).
 
 ![Alice's view of a shared page: Bob's green named caret and selection show live while both type](docs/screenshot-two-editors.png)
 
@@ -111,6 +111,7 @@ Latency is measured from the moment one editor makes an edit to the moment anoth
 |---|---|---|---|---|---|---|
 | 2 instances behind Nginx (`docker-compose.multi.yml`, Docker Desktop) | 60 s | 139.6 | 105 ms | 812 ms | 1902 ms | **PASS** (50 clients + a late joiner identical) |
 | 2 instances as plain Node processes, sharing Postgres + Redis | 30 s | 139.4 | 13 ms | 65 ms | 166 ms | **PASS** |
+| **Deployed** (Render free, Frankfurt; Supabase eu-west-1), **20 editors** driven from a laptop in India | 60 s | 56.9 | 164 ms | 208 ms | 421 ms | **PASS** (20 clients + a late joiner identical) |
 
 The gap between the two rows is the overhead of Docker Desktop's VM and networking on Windows: the same code, the same
 Redis relay. Full reports, including server CPU and memory: [reports/](reports/).
@@ -118,7 +119,8 @@ Redis relay. Full reports, including server CPU and memory: [reports/](reports/)
 was making one socket write per update per connection, and batching the fan-out cut p95 at 50 editors on one server
 from 7,659 ms to 78 ms.
 
-A run against the deployed server (N = 20, per the free tiers) will be added after deployment.
+In the deployed run, each edit crosses the network twice (laptop in India → Frankfurt → laptop), so most of those
+milliseconds are network distance rather than server time.
 
 ## Design decisions
 
