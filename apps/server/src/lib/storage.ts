@@ -23,6 +23,16 @@ export function createStorage(config: Config): Storage {
   return new LocalStorage(config.SERVER_PUBLIC_URL, config.JWT_SECRET, resolve(process.cwd(), 'uploads'));
 }
 
+/**
+ * Supabase accepts two kinds of server keys: the legacy `service_role` key (a JWT, sent as both
+ * `apikey` and `Authorization: Bearer`) and the newer `sb_secret_…` key, which is not a JWT and is
+ * rejected in the Authorization header, so it goes in `apikey` only.
+ */
+export function storageHeaders(serviceKey: string): Record<string, string> {
+  const isJwt = serviceKey.split('.').length === 3;
+  return isJwt ? { apikey: serviceKey, Authorization: `Bearer ${serviceKey}` } : { apikey: serviceKey };
+}
+
 class SupabaseStorage implements Storage {
   readonly kind = 'supabase' as const;
   private readonly client: StorageClient;
@@ -31,10 +41,7 @@ class SupabaseStorage implements Storage {
     serviceKey: string,
     private readonly bucket: string,
   ) {
-    this.client = new StorageClient(`${url}/storage/v1`, {
-      apikey: serviceKey,
-      Authorization: `Bearer ${serviceKey}`,
-    });
+    this.client = new StorageClient(`${url}/storage/v1`, storageHeaders(serviceKey));
   }
   async createUploadUrl(path: string, mimeType: string): Promise<SignedUpload> {
     const { data, error } = await this.client.from(this.bucket).createSignedUploadUrl(path);

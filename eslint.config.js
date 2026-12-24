@@ -11,6 +11,7 @@ export default tseslint.config(
       '**/node_modules/**',
       '**/coverage/**',
       '**/dev-dist/**',
+      '**/.vite/**',
       '**/src/generated/**',
       'playwright-report/**',
       'test-results/**',

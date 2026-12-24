@@ -73,6 +73,13 @@ connection. Updates are now collected for one event-loop turn and sent as one me
 a millisecond when the server is idle) in return for far fewer writes under load. Measured: p95 7,659 ms → 78 ms
 with 50 editors on one server (`reports/investigation/`).
 
+### Render Key Value instead of Upstash for production Redis
+The plan named Upstash. Its free tier now counts 500K commands per month, and CoNote publishes to Redis on every
+synced edit and cursor move, so a busy study group could use that up. Render's free Key Value has no command quota,
+runs in the same region and private network as the server, and its limits (25 MB, no persistence, may restart) do not
+matter here: everything CoNote stores in Redis is short-lived, and documents live in PostgreSQL. Chosen with the
+project owner before deploying.
+
 ### Smaller choices
 - **Inline math typing:** `$x$` becomes inline math (a small custom input rule); the Mathematics extension's own rule uses `$$…$$`.
 - **Code highlighting** ships a short list of languages (bash, C, C++, CSS, Java, JavaScript, JSON, Python, SQL, TypeScript, HTML/XML) instead of lowlight's full common set, to keep the editor bundle smaller.

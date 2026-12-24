@@ -40,7 +40,8 @@ const envSchema = z.object({
 export type Config = z.infer<typeof envSchema>;
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const parsed = envSchema.safeParse(env);
+  // On Render, the service's public URL is provided as RENDER_EXTERNAL_URL.
+  const parsed = envSchema.safeParse({ ...env, SERVER_PUBLIC_URL: env.SERVER_PUBLIC_URL || env.RENDER_EXTERNAL_URL });
   if (!parsed.success) {
     // Print only the names of the problem variables, never their values.
     const problems = parsed.error.issues.map((i) => `  - ${i.path.join('.')}: ${i.message}`);

@@ -162,8 +162,8 @@ A gitleaks pre-commit hook (installed by `pnpm install`) blocks commits that con
 |---|---|
 | Web (static PWA) | Vercel, root directory `apps/web` ([apps/web/vercel.json](apps/web/vercel.json) proxies `/api` to the server, so the refresh cookie stays first-party) |
 | Server (REST + WebSockets) | Render web service from [apps/server/Dockerfile](apps/server/Dockerfile) ([render.yaml](render.yaml)) |
-| PostgreSQL + file storage | Supabase (pooled URL for the app, direct URL for migrations; private bucket `attachments`) |
-| Redis | Upstash (`rediss://` URL) |
+| PostgreSQL + file storage | Supabase (transaction pooler for the app, session pooler for migrations; private bucket `attachments`) |
+| Redis | Render Key Value, free plan, created by `render.yaml` and reached over Render's private network |
 | Email | Resend, optional; without a key, emails are printed to the server log |
 
 Secrets live only in the hosting dashboards and GitHub Actions secrets: never in the repo. `ci.yml` runs on every push
@@ -179,9 +179,10 @@ integration.
   750 instance hours per month.
 - **Offline needs a first visit:** a page can be edited offline only if it was opened on that device before; otherwise
   the app shows a friendly message. The app shell itself works offline after the first visit.
-- **Free-tier quotas** (checked December 2026): Upstash's free Redis allows 500K commands per month, and every synced
-  edit and cursor move is a Redis publish, so a busy group could exhaust it. Supabase's free plan has a 500 MB database
-  and 1 GB file storage, and pauses projects after 7 days of low activity. Resend's free plan sends 100 emails per day.
+- **Free-tier quotas** (checked December 2026): Render's free Key Value has 25 MB, 50 connections and no
+  persistence, and Render may restart it at any time. CoNote keeps only short-lived data there (tickets, rate limits,
+  presence, locks, pub/sub), so a restart just makes clients reconnect. Supabase's free plan has a 500 MB database and
+  1 GB file storage, and pauses projects after 7 days of low activity. Resend's free plan sends 100 emails per day.
 - **Full-state saves:** each save writes the whole document. Simple and safe, but write cost grows with page size
   (see ADR 3).
 - **One page lives on one CPU core per instance:** at 50 active editors each instance used about 93% of a core in

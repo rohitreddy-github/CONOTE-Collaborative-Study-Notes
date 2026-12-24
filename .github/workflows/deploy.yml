@@ -4,7 +4,8 @@ name: Deploy
 # The web app deploys through Vercel's GitHub integration.
 #
 # Repository secrets needed:
-#   PROD_DIRECT_DATABASE_URL  direct (non-pooled) Supabase connection string, for migrations
+#   PROD_DIRECT_DATABASE_URL  Supabase *session pooler* connection string (port 5432), for migrations.
+#                             (Supabase's direct connection is IPv6-only on the free plan; runners use IPv4.)
 #   RENDER_DEPLOY_HOOK_URL    the Render service's deploy hook
 # Repository variable DEPLOY_ENABLED=true switches it on (so it stays idle until production exists).
 
@@ -13,6 +14,7 @@ on:
     workflows: [CI]
     types: [completed]
     branches: [main]
+  workflow_dispatch: # run by hand from the Actions tab, e.g. for the first deploy
 
 concurrency:
   group: deploy-production
@@ -20,13 +22,15 @@ concurrency:
 
 jobs:
   deploy:
-    if: vars.DEPLOY_ENABLED == 'true' && github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'
+    if: >-
+      vars.DEPLOY_ENABLED == 'true' && (github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' && github.event.workflow_run.event == 'push'))
     runs-on: ubuntu-latest
     environment: production
     steps:
       - uses: actions/checkout@v4
         with:
-          ref: ${{ github.event.workflow_run.head_sha }}
+          ref: ${{ github.event.workflow_run.head_sha || github.sha }}
       - uses: pnpm/action-setup@v4
       - uses: actions/setup-node@v4
         with:
